@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Sistema de Cobranza</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body class="bg-slate-100 min-h-screen font-sans">
+
+<div class="max-w-7xl mx-auto p-4 md:p-6">
+    <div class="flex flex-col md:flex-row justify-between items-center mb-6 bg-white p-4 rounded-xl shadow-sm border border-slate-200 gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800">Panel de Control Administrativo</h1>
+            <p class="text-sm text-slate-500">Supervisión en tiempo real de metas e indicadores comerciales</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-colors shadow-sm">
+                Descargar Reporte Excel
+            </button>
+            <button onclick="logout()" class="bg-rose-500 hover:bg-rose-600 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-colors shadow-sm">
+                Cerrar Sesión
+            </button>
+        </div>
+    </div>
+
+    <div class="flex border-b border-slate-200 mb-6 bg-white rounded-t-xl px-4 pt-2 shadow-sm">
+        <button onclick="switchTab('tab-dashboard')" id="btn-tab-dashboard" class="tab-btn px-4 py-2 font-medium text-sm border-b-2 border-blue-600 text-blue-600 focus:outline-none">
+            Dashboard General
+        </button>
+        <button onclick="switchTab('tab-filtros')" id="btn-tab-filtros" class="tab-btn px-4 py-2 font-medium text-sm text-slate-500 hover:text-slate-700 border-b-2 border-transparent focus:outline-none">
+            Filtrado de Carteras (PDP)
+        </button>
+        <button onclick="switchTab('tab-usuarios')" id="btn-tab-usuarios" class="tab-btn px-4 py-2 font-medium text-sm text-slate-500 hover:text-slate-700 border-b-2 border-transparent focus:outline-none">
+            Gestión de Usuarios
+        </button>
+    </div>
+
+    <div id="tab-dashboard" class="tab-content block">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6" id="kpi-cards">
+            </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-4 border-b border-slate-200 bg-slate-50">
+                <h3 class="text-lg font-bold text-slate-700">Historial General de Gestiones</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-800 text-white font-medium">
+                            <th class="p-3 border-b border-slate-700">Asesor</th>
+                            <th class="p-3 border-b border-slate-700">DNI Cliente</th>
+                            <th class="p-3 border-b border-slate-700">Monto</th>
+                            <th class="p-3 border-b border-slate-700">Fecha Pago</th>
+                            <th class="p-3 border-b border-slate-700">Tipo</th>
+                            <th class="p-3 border-b border-slate-700">Estado Gestión</th>
+                            <th class="p-3 border-b border-slate-700">Aprobación Propuesta</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mainTableBody" class="divide-y divide-slate-100 text-slate-700">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-filtros" class="tab-content hidden">
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div>
+                <h3 class="text-lg font-bold text-slate-700">Segmentación por Línea de Negocio</h3>
+                <p class="text-xs text-slate-500">Visualiza de forma aislada las PDPs, Propuestas y Negociaciones</p>
+            </div>
+            <div class="w-full sm:w-64">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Filtrar por Tipo:</label>
+                <select id="typeFilter" onchange="filterRecordsByType()" class="w-full border border-slate-300 rounded-lg p-2 bg-white text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <option value="PDP">Solo PDP</option>
+                    <option value="Propuesta">Solo Propuestas</option>
+                    <option value="Negociación">Solo Negociaciones</option>
+                    <option value="Todos">Ver Todos los Registros</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-700 text-white font-medium">
+                            <th class="p-3">Asesor</th>
+                            <th class="p-3">DNI Cliente</th>
+                            <th class="p-3">Monto</th>
+                            <th class="p-3">Fecha Pago</th>
+                            <th class="p-3">Tipo</th>
+                            <th class="p-3">Estado</th>
+                            <th class="p-3">Aprobación</th>
+                        </tr>
+                    </thead>
+                    <tbody id="filterTableBody" class="divide-y divide-slate-100 text-slate-700">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-usuarios" class="tab-content hidden">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-4 border-b border-slate-200 bg-slate-50">
+                <h3 class="text-lg font-bold text-slate-700">Asesores Registrados en el Sistema</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-700 text-white font-medium">
+                            <th class="p-3">DNI del Asesor</th>
+                            <th class="p-3">Contraseña Actual</th>
+                            <th class="p-3 text-center">Acciones de Soporte</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody" class="divide-y divide-slate-100 text-slate-700">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz-XkczHQHuFHMxSR_2ss7WQPIGSjbZVsAfbAavMANiCinExQJ1hrODbQZob4vQ0tNuOg/exec";
+    
+    if(localStorage.getItem('userRole') !== 'admin') {
+        window.location.href = 'index.html';
+    }
+
+    function logout() {
+        localStorage.clear();
+        window.location.href = 'index.html';
+    }
+
+    let globalRecords = [];
+    let globalUsers = [];
+
+    // Manejo de pestañas
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        document.getElementById(tabId).classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('border-b-2', 'border-blue-600', 'text-blue-600');
+            btn.classList.add('text-slate-500', 'border-transparent');
+        });
+
+        const activeBtn = document.getElementById('btn-' + tabId);
+        activeBtn.classList.remove('text-slate-500', 'border-transparent');
+        activeBtn.classList.add('border-b-2', 'border-blue-600', 'text-blue-600');
+    }
+
+    async function loadAllData() {
+        // Carga de Registros
+        const resRecords = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify({ action: "get_records" }) });
+        const dataRecords = await resRecords.json();
+        
+        if (dataRecords.success) {
+            globalRecords = dataRecords.data;
+            renderDashboard(globalRecords);
+            renderMainTable(globalRecords);
+            filterRecordsByType();
+        }
+
+        // Carga de Usuarios
+        const resUsers = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify({ action: "get_users" }) });
+        const dataUsers = await resUsers.json();
+        if (dataUsers.success) {
+            globalUsers = dataUsers.data;
+            renderUsersTable(globalUsers);
+        }
+    }
+
+    function renderDashboard(records) {
+        const categories = ['PDP', 'Negociación', 'Propuesta', 'Caídos'];
+        let html = '';
+
+        categories.forEach(cat => {
+            let filtered = cat === 'Caídos' ? records.filter(r => r.Estado === 'Caído') : records.filter(r => r.Tipo === cat);
+            let count = filtered.length;
+            let total = filtered.reduce((sum, r) => sum + parseFloat(r.Monto || 0), 0);
+            
+            let colorSchema = "border-blue-500 bg-blue-50/50";
+            if(cat === 'Caídos') colorSchema = "border-rose-500 bg-rose-50/50";
+            if(cat === 'PDP') colorSchema = "border-amber-500 bg-amber-50/50";
+
+            html += `
+            <div class="p-4 rounded-xl border-l-4 shadow-sm bg-white ${colorSchema} border">
+                <h4 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-1">${cat}</h4>
+                <div class="flex justify-between items-baseline">
+                    <span class="text-2xl font-extrabold text-slate-800">${count} <span class="text-xs font-normal text-slate-400">unds</span></span>
+                    <span class="text-md font-bold text-emerald-600">S/. ${total.toLocaleString('es-PE', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                </div>
+            </div>`;
+        });
+        document.getElementById('kpi-cards').innerHTML = html;
+    }
+
+    function renderMainTable(records) {
+        const tbody = document.getElementById('mainTableBody');
+        tbody.innerHTML = "";
+        buildTableRows(records, tbody);
+    }
+
+    function filterRecordsByType() {
+        const filterValue = document.getElementById('typeFilter').value;
+        const tbody = document.getElementById('filterTableBody');
+        tbody.innerHTML = "";
+
+        let filtered = globalRecords;
+        if (filterValue !== "Todos") {
+            filtered = globalRecords.filter(r => r.Tipo === filterValue);
+        }
+        buildTableRows(filtered, tbody);
+    }
+
+    function buildTableRows(records, targetTbody) {
+        records.forEach(r => {
+            let formattedDate = r.Fecha_Pago ? new Date(r.Fecha_Pago).toLocaleDateString('es-PE', {timeZone: 'UTC'}) : '';
+            let tr = `<tr class="hover:bg-slate-50 transition-colors">
+                <td class="p-3 font-medium">${r.DNI_Asesor}</td>
+                <td class="p-3">${r.DNI_Cliente}</td>
+                <td class="p-3 font-semibold text-slate-900">S/. ${parseFloat(r.Monto).toFixed(2)}</td>
+                <td class="p-3 text-slate-500">${formattedDate}</td>
+                <td class="p-3"><span class="px-2 py-0.5 text-xs rounded font-medium bg-slate-100 text-slate-600">${r.Tipo}</span></td>
+                <td class="p-3">
+                    <select onchange="updateRecord('${r.ID}', 'estado', this.value)" class="border border-slate-300 rounded p-1 w-full bg-white text-xs focus:ring-1 focus:ring-blue-500 focus:outline-none">
+                        <option value="Pendiente" ${r.Estado === 'Pendiente' ? 'selected' : ''}>Pendiente</option>
+                        <option value="Pagado" ${r.Estado === 'Pagado' ? 'selected' : ''}>Pagado</option>
+                        <option value="Caído" ${r.Estado === 'Caído' ? 'selected' : ''}>Caído</option>
+                    </select>
+                </td>
+                <td class="p-3">
+                    <select onchange="updateRecord('${r.ID}', 'aprobacion', this.value)" class="border border-slate-300 rounded p-1 w-full bg-white text-xs focus:ring-1 focus:ring-blue-500 focus:outline-none ${r.Tipo !== 'Propuesta' ? 'bg-slate-100 text-slate-400' : ''}" ${r.Tipo !== 'Propuesta' ? 'disabled' : ''}>
+                        <option value="Pendiente" ${r.Aprobacion_Admin === 'Pendiente' ? 'selected' : ''}>Pendiente</option>
+                        <option value="Aprobado" ${r.Aprobacion_Admin === 'Aprobado' ? 'selected' : ''}>Aprobado</option>
+                        <option value="Rechazado" ${r.Aprobacion_Admin === 'Rechazado' ? 'selected' : ''}>Rechazado</option>
+                    </select>
+                </td>
+            </tr>`;
+            targetTbody.innerHTML += tr;
+        });
+    }
+
+    function renderUsersTable(users) {
+        const tbody = document.getElementById('usersTableBody');
+        tbody.innerHTML = "";
+
+        users.forEach(u => {
+            if(u.DNI === "admin") return; // Ocultar cuenta root de la lista
+            let tr = `<tr class="hover:bg-slate-50 transition-colors">
+                <td class="p-3 font-bold text-slate-700">${u.DNI}</td>
+                <td class="p-3 text-slate-500">
+                    <input type="text" id="pass-${u.DNI}" value="${u.Password}" class="border border-slate-300 rounded px-2 py-1 bg-white text-sm">
+                </td>
+                <td class="p-3 text-center">
+                    <button onclick="modifyUserPassword('${u.DNI}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5 rounded font-semibold shadow-sm transition-colors">
+                        Restablecer Contraseña
+                    </button>
+                </td>
+            </tr>`;
+            tbody.innerHTML += tr;
+        });
+    }
+
+    async function updateRecord(id, field, value) {
+        let payload = { action: "update_record", id: id };
+        if (field === 'estado') payload.estado = value;
+        if (field === 'aprobacion') payload.aprobacion = value;
+
+        await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
+        loadAllData();
+    }
+
+    async function modifyUserPassword(dni) {
+        const newPassword = document.getElementById('pass-' + dni).value;
+        if(!newPassword.trim()) return alert("La contraseña no puede estar vacía.");
+
+        const res = await fetch(SCRIPT_URL, { 
+            method: "POST", 
+            body: JSON.stringify({ action: "admin_update_user", dni: dni, password: newPassword }) 
+        });
+        const data = await res.json();
+        if(data.success) {
+            alert("Credenciales del asesor " + dni + " actualizadas correctamente.");
+            loadAllData();
+        }
+    }
+
+    function exportToExcel() {
+        const worksheet = XLSX.utils.json_to_sheet(globalRecords);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "LibroContableCobranzas");
+        XLSX.writeFile(workbook, "Reporte_General_Cobranza.xlsx");
+    }
+
+    // Inicializar cargas
+    loadAllData();
+</script>
+</body>
+</html>
